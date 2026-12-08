@@ -364,7 +364,7 @@ public class TaskController {
 
     private String escapeCsv(String val) {
         if (val == null) return "";
-        String escaped = val.replace(""", """").replace("\r", " ").replace("\n", " ");
-        return """ + escaped + """;
+        String escaped = val.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ");
+        return "\"" + escaped + "\"";
     }
 }
