@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HabitStep">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <title>冒険カレンダー | HabitStep Quest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a th:href="@{/tasks}" class="brand-logo">
+            <div class="brand-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <div>
+                <span class="brand-name">HabitStep</span>
+                <span class="brand-badge">QUEST</span>
+            </div>
+        </a>
+        <div class="nav-section-label">QUEST MENU</div>
+        <nav class="nav-menu">
+            <a th:href="@{/tasks}" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                クエストボード
+            </a>
+            <a th:href="@{/tasks/calendar}" class="nav-item active">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                冒険カレンダー
+            </a>
+            <a th:href="@{/tasks/new}" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                新規クエスト作成
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">📅 冒険カレンダー</h1>
+                <p class="page-subtitle">長期タスク（ボス目標）の完了期限を月間マップで俯瞰します</p>
+            </div>
+            <div class="header-actions">
+                <a th:href="@{/tasks}" class="btn btn-secondary">← クエストボードに戻る</a>
+            </div>
+        </div>
+
+        <div class="calendar-layout">
+            <div class="panel-card" style="padding:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+                    <form th:action="@{/tasks/calendar}" method="get" style="display:flex; gap:8px; align-items:center; margin:0;">
+                        <select name="year" class="quick-select" onchange="this.form.submit()">
+                            <option th:each="y : ${#numbers.sequence(year - 2, year + 2)}" th:value="${y}" th:text="${y + '年'}" th:selected="${y == year}"></option>
+                        </select>
+                        <select name="month" class="quick-select" onchange="this.form.submit()">
+                            <option th:each="m : ${#numbers.sequence(1, 12)}" th:value="${m}" th:text="${m + '月'}" th:selected="${m == month}"></option>
+                        </select>
+                    </form>
+
+                    <div style="display:flex; gap:6px;">
+                        <a th:href="@{/tasks/calendar(year=${prevYear}, month=${prevMonth})}" class="btn btn-secondary btn-sm">◀ 前月</a>
+                        <a th:href="@{/tasks/calendar}" class="btn btn-secondary btn-sm">今月</a>
+                        <a th:href="@{/tasks/calendar(year=${nextYear}, month=${nextMonth})}" class="btn btn-secondary btn-sm">翌月 ▶</a>
+                    </div>
+                </div>
+
+                <table class="cal-grid-table">
+                    <thead>
+                        <tr>
+                            <th style="color:#ef4444;">日</th>
+                            <th>月</th>
+                            <th>火</th>
+                            <th>水</th>
+                            <th>木</th>
+                            <th>金</th>
+                            <th style="color:#3b82f6;">土</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="week : ${weeks}">
+                            <td th:each="day : ${week}"
+                                class="cal-cell"
+                                th:classappend="${day.monthValue != month} ? ' is-other' : (${day.equals(selectedDate)} ? ' is-selected' : '')">
+                                <a th:if="${day.monthValue == month}"
+                                   th:href="@{/tasks/calendar(year=${year}, month=${month}, selectedDate=${day})}"
+                                   th:text="${day.dayOfMonth}"
+                                   class="cal-day-num"
+                                   th:classappend="${day.equals(today)} ? ' is-today' : ''"></a>
+                                <span th:if="${day.monthValue != month}" class="cal-day-num" th:text="${day.dayOfMonth}"></span>
+
+                                <div th:if="${day.monthValue == month and tasksByDayMap.containsKey(day.dayOfMonth)}">
+                                    <a th:each="t, stat : ${tasksByDayMap.get(day.dayOfMonth)}"
+                                       th:if="${stat.index < 2}"
+                                       th:href="@{/tasks/calendar(year=${year}, month=${month}, selectedDate=${day})}"
+                                       th:text="'👹 ' + ${t.taskName}"
+                                       class="cal-event-pill"></a>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrap">
+                        <h2 class="panel-title" th:text="${selectedDate} + ' の長期タスク'"></h2>
+                    </div>
+                    <a th:href="@{/tasks/new(deadline=${selectedDate})}" class="btn btn-primary btn-sm">＋ この日に追加</a>
+                </div>
+
+                <div class="task-list">
+                    <div th:if="${#lists.isEmpty(dayTasks)}" class="empty-state">
+                        <div class="empty-state-icon">📅</div>
+                        <div style="font-weight:700; color:var(--text-secondary);">この日に期限のタスクはありません</div>
+                        <div style="font-size:0.82rem; margin-top:4px;">右上のボタンからこの日を期限にした目標を作成できます</div>
+                    </div>
+
+                    <div th:each="t : ${dayTasks}" class="task-row">
+                        <div class="task-body">
+                            <div class="task-name" th:text="${t.taskName}"></div>
+                            <div class="task-memo" th:if="${t.memo != null and !t.memo.isEmpty()}" th:text="${t.memo}"></div>
+                        </div>
+                        <div class="task-actions">
+                            <a th:href="@{/tasks/{id}/edit(id=${t.id})}" class="btn btn-secondary btn-sm">編集</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HabitStep">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <title>クエストボード | HabitStep Quest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
+<body th:data-celebrate="${celebrateStreak}" th:data-sound="${soundEffect}">
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell">
+    <!-- 左サイドバー -->
+    <aside class="sidebar">
+        <a th:href="@{/tasks}" class="brand-logo">
+            <div class="brand-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <div>
+                <span class="brand-name">HabitStep</span>
+                <span class="brand-badge">QUEST</span>
+            </div>
+        </a>
+
+        <div class="nav-section-label">QUEST MENU</div>
+        <nav class="nav-menu">
+            <a th:href="@{/tasks}" class="nav-item active">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                クエストボード
+            </a>
+            <a th:href="@{/tasks/calendar}" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                冒険カレンダー
+            </a>
+            <a th:href="@{/tasks/new}" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                新規クエスト作成
+            </a>
+        </nav>
+
+        <div class="nav-section-label">ADVENTURE TOOLS</div>
+        <nav class="nav-menu">
+            <button type="button" onclick="openRouletteModal()" class="nav-item">
+                <span>🎰</span> 運命のルーレット
+            </button>
+            <button type="button" onclick="openTrophyModal()" class="nav-item">
+                <span>🏆</span> 実績トロフィー図鑑
+            </button>
+            <button type="button" onclick="openCommandPalette()" class="nav-item">
+                <span>⌘</span> コマンド検索
+                <span class="kbd-hint">Ctrl+K</span>
+            </button>
+            <a th:href="@{/tasks/export.csv}" class="nav-item">
+                <span>📥</span> CSVエクスポート
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button type="button" onclick="toggleSound()" class="nav-item">
+                <span id="soundToggleLabel">🔊 効果音: ON</span>
+            </button>
+            <button type="button" onclick="toggleTheme()" class="nav-item">
+                <span>🌓</span> ダーク / ライト切替
+            </button>
+            <div class="user-pill">
+                <div class="user-avatar" th:text="${#strings.substring(userid, 0, 1)}">U</div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:0.86rem; font-weight:800; color:#fff; overflow:hidden; text-overflow:ellipsis;" th:text="${userid} + ' (Lv.' + ${adventurerLevel} + ')'">user</div>
+                    <div style="font-size:0.7rem; color:#fde047; font-weight:700;" th:text="${rankTitle}">Rank</div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin:0;">
+                    <button type="submit" title="ログアウト" style="background:none; border:none; color:#94a3b8; cursor:pointer; padding:4px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">⚔️ クエストダッシュボード</h1>
+                <p class="page-subtitle" th:text="${formattedToday} + ' — 習慣をクリアして相棒を進化させよう！'"></p>
+            </div>
+            <div class="header-actions">
+                <button type="button" onclick="openRouletteModal()" class="btn btn-roulette">
+                    🎰 運命のルーレット
+                </button>
+                <button type="button" onclick="openTrophyModal()" class="btn btn-secondary">
+                    🏆 実績図鑑
+                </button>
+                <a th:href="@{/tasks/calendar}" class="btn btn-secondary">
+                    📅 カレンダー
+                </a>
+                <a th:href="@{/tasks/new}" class="btn btn-primary">
+                    ＋ 新規タスク追加
+                </a>
+            </div>
+        </div>
+
+        <!-- RPG 相棒モンスター進化バナー（クリックで会話＆SE） -->
+        <div class="partner-banner">
+            <div class="partner-left">
+                <div id="partnerAvatarBox" class="partner-avatar-box" title="クリックで相棒をなでる！" onclick="petPartner()">
+                    <span th:text="${partnerEmoji}">🥚</span>
+                </div>
+                <div style="flex:1;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="background:#f59e0b; color:#0f172a; font-size:0.7rem; font-weight:800; padding:2px 8px; border-radius:999px;" th:text="${partnerStage}">STAGE</span>
+                        <span style="font-size:1.15rem; font-weight:800; color:#fde047;" th:text="${partnerName}">相棒モンスター</span>
+                        <span style="font-size:0.75rem; color:#c7d2fe;">（クリックで応援メッセージ）</span>
+                    </div>
+                    <div id="partnerSpeechText" class="partner-speech-bubble" th:text="${partnerSpeech}"></div>
+                </div>
+            </div>
+
+            <div class="partner-stats-box">
+                <div class="rpg-stat-pill">
+                    <div style="font-size:0.68rem; color:#a5b4fc; font-weight:700;">ADVENTURER</div>
+                    <div style="font-size:1.35rem; font-weight:800; color:#fff;" th:text="'Lv.' + ${adventurerLevel}">Lv.1</div>
+                </div>
+                <div class="rpg-stat-pill">
+                    <div style="font-size:0.68rem; color:#a5b4fc; font-weight:700;">TOTAL XP</div>
+                    <div style="font-size:1.35rem; font-weight:800; color:#34d399;" th:text="${totalXp}">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI メトリクスカード 3列 -->
+        <div class="metrics-grid">
+            <!-- 1. ストリーク＆進化ゲージ -->
+            <div class="metric-card streak-card">
+                <div class="metric-top">
+                    <div>
+                        <div class="metric-label">
+                            <span>連続達成ストリーク</span>
+                            <span style="background:rgba(245,158,11,0.2); color:#b45309; padding:1px 7px; border-radius:999px; font-size:0.72rem;" th:text="${rankTitle}"></span>
+                        </div>
+                        <div class="metric-value" style="color:#d97706;">
+                            <span th:text="${streakCount}">0</span><span style="font-size:1rem; font-weight:700; margin-left:4px;">日連続</span>
+                        </div>
+                    </div>
+                    <div class="streak-flame">🔥</div>
+                </div>
+                <div class="rank-bar-wrap">
+                    <div style="display:flex; justify-content:space-between; font-size:0.74rem; font-weight:700; color:var(--text-secondary);">
+                        <span th:text="${streakCount >= 30} ? '👑 最終形態に到達済み！' : '次の進化まであと ' + (${nextRankTarget} - ${streakCount}) + ' 日'"></span>
+                        <span th:text="${streakCount} + ' / ' + ${nextRankTarget} + '日'"></span>
+                    </div>
+                    <div class="rank-bar-track">
+                        <div class="rank-bar-fill" th:style="'width:' + ${rankProgressPercent} + '%'"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 本日のデイリークエスト達成率 -->
+            <div class="metric-card">
+                <div class="metric-top">
+                    <div>
+                        <div class="metric-label">本日のデイリー習慣</div>
+                        <div class="metric-value">
+                            <span th:text="${doneHabitCount}">0</span><span style="font-size:1.1rem; color:var(--text-muted);"> / </span><span th:text="${#lists.size(habitTasks)}">0</span>
+                        </div>
+                        <div class="metric-caption" th:text="${remainingHabitCount == 0 and !#lists.isEmpty(habitTasks)} ? '🎉 本日のデイリー完全制覇！' : '残り ' + ${remainingHabitCount} + ' 件でストリーク加算'"></div>
+                    </div>
+                    <div class="progress-ring-wrap">
+                        <svg width="62" height="62" viewBox="0 0 60 60">
+                            <circle cx="30" cy="30" r="24" fill="none" stroke="var(--border-color)" stroke-width="6"/>
+                            <circle cx="30" cy="30" r="24" fill="none" stroke="var(--brand-600)" stroke-width="6"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="150.8"
+                                    th:stroke-dashoffset="${150.8 - (150.8 * habitProgressPercent / 100.0)}"
+                                    transform="rotate(-90 30 30)"/>
+                        </svg>
+                        <span class="progress-ring-text" th:text="${habitProgressPercent} + '%'">0%</span>
+                    </div>
+                </div>
+                <div class="weekly-strip">
+                    <div th:each="bar : ${weeklyBars}" class="week-day-col">
+                        <div class="week-dot"
+                             th:classappend="(${bar.active} ? ' active' : '') + (${bar.isToday} ? ' today-ring' : '')"
+                             th:text="${bar.active} ? '✓' : '・'"></div>
+                        <div style="font-size:0.68rem; color:var(--text-muted); font-weight:700;" th:text="${bar.label}">月</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 長期ボスクエスト＆集中モード -->
+            <div class="metric-card">
+                <div class="metric-top">
+                    <div>
+                        <div class="metric-label">討伐待ちの長期ボス目標</div>
+                        <div class="metric-value">
+                            <span th:text="${#lists.size(longTasks)}">0</span><span style="font-size:1rem; font-weight:700; margin-left:4px;">体</span>
+                        </div>
+                        <div class="metric-caption" th:text="${#lists.isEmpty(alertTasks)} ? '直近1週間以内の緊急ボスはいません' : '⚠️ うち ' + ${#lists.size(alertTasks)} + ' 体が1週間以内の期限！'"></div>
+                    </div>
+                    <div style="width:52px; height:52px; border-radius:15px; background:var(--danger-bg); color:var(--danger-text); display:flex; align-items:center; justify-content:center; font-size:1.6rem;">
+                        👹
+                    </div>
+                </div>
+                <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:0.76rem; color:var(--text-secondary); font-weight:600;">25分ポモドーロ集中モード</span>
+                    <button type="button" class="btn-focus" style="border:none; cursor:pointer;" onclick="startFocusSession('フリー集中タイム')">▶ タイマー起動</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 期限1週間以内の締め切りアラート（機能010 / HM_0005） -->
+        <div th:if="${!#lists.isEmpty(alertTasks)}" class="alert-banner">
+            <div style="font-size:1.35rem; flex-shrink:0;">🚨</div>
+            <div style="flex:1;">
+                <div class="alert-banner-title">
+                    締め切りアラート：期限が1週間以内の長期タスクが <span th:text="${#lists.size(alertTasks)}"></span> 件迫っています！
+                </div>
+                <div class="alert-chips">
+                    <span th:each="at : ${alertTasks}" class="alert-chip">
+                        <span th:text="${at.taskName}"></span>
+                        <span style="color:#dc2626;" th:text="${at.daysRemaining < 0} ? '（期限切れ）' : (${at.daysRemaining == 0} ? '（今日まで）' : '（あと' + ${at.daysRemaining} + '日）')"></span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- クイックタスク追加＆検索バー -->
+        <div class="quick-bar">
+            <form th:action="@{/tasks/save}" method="post" style="display:flex; gap:10px; flex:2; min-width:280px; flex-wrap:wrap; margin:0;">
+                <input type="text" name="taskName" class="quick-input" maxlength="30" required placeholder="⚡ クイック受注：新しいタスク名を入力...">
+                <select name="type" class="quick-select" onchange="const d = document.getElementById('quickDeadline'); d.style.display = (this.value === '1') ? 'block' : 'none'; d.required = (this.value === '1');">
+                    <option value="0">🔁 習慣タスク（毎日）</option>
+                    <option value="1">👹 長期タスク（期限あり）</option>
+                </select>
+                <input type="date" name="deadline" id="quickDeadline" class="quick-select" style="display:none;">
+                <button type="submit" class="btn btn-primary btn-sm">追加</button>
+            </form>
+            <input type="text" class="quick-input" style="max-width:230px;" placeholder="🔍 キーワード絞り込み..." oninput="filterTasks(this.value)">
+        </div>
+
+        <!-- メイン2カラムボード -->
+        <div class="board-grid">
+            <!-- 左：習慣タスク（デイリークエスト） -->
+            <section class="panel-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrap">
+                        <span style="font-size:1.15rem;">🔁</span>
+                        <h2 class="panel-title">習慣タスク（デイリー）</h2>
+                        <span class="count-pill" th:text="${doneHabitCount} + '/' + ${#lists.size(habitTasks)}">0/0</span>
+                    </div>
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" onclick="filterHabitGroup('all', this)">すべて</button>
+                        <button type="button" class="filter-pill" onclick="filterHabitGroup('todo', this)">未完了</button>
+                        <button type="button" class="filter-pill" onclick="filterHabitGroup('done', this)">達成済</button>
+                    </div>
+                </div>
+
+                <div class="task-list" id="habitTaskList">
+                    <div th:if="${#lists.isEmpty(habitTasks)}" class="empty-state">
+                        <div class="empty-state-icon">🥚</div>
+                        <div style="font-weight:700; color:var(--text-secondary);">習慣タスクはまだありません</div>
+                        <div style="font-size:0.82rem; margin-top:4px;">毎日のルーティンを登録して相棒を進化させましょう</div>
+                    </div>
+
+                    <div th:each="task : ${habitTasks}" class="task-row" th:classappend="${task.doneToday} ? ' is-done' : ''">
+                        <form th:if="${!task.doneToday}" th:action="@{/tasks/{id}/complete(id=${task.id})}" method="post" style="margin:0;">
+                            <button type="button" class="task-check-btn" title="完了にする"
+                                    th:data-remaining="${remainingHabitCount}"
+                                    th:data-name="${task.taskName}"
+                                    onclick="handleHabitComplete(this)">
+                            </button>
+                        </form>
+                        <form th:if="${task.doneToday}" th:action="@{/tasks/{id}/uncomplete(id=${task.id})}" method="post" style="margin:0;">
+                            <button type="submit" class="task-check-btn checked" title="未完了に戻す">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            </button>
+                        </form>
+
+                        <div class="task-body">
+                            <div class="task-name" th:text="${task.taskName}"></div>
+                            <div class="task-memo" th:if="${task.memo != null and !task.memo.isEmpty()}" th:text="${task.memo}"></div>
+                            <div class="task-meta">
+                                <span class="xp-tag">+25 XP</span>
+                            </div>
+                        </div>
+
+                        <div class="task-actions">
+                            <button type="button" class="btn btn-focus" title="25分集中タイマーを開始"
+                                    th:data-name="${task.taskName}"
+                                    onclick="startFocusSession(this.getAttribute('data-name'))">▶ 集中</button>
+                            <a th:href="@{/tasks/{id}/edit(id=${task.id})}" class="btn btn-ghost" title="編集">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </a>
+                            <form th:action="@{/tasks/{id}/delete(id=${task.id})}" method="post" style="margin:0;">
+                                <button type="button" class="btn btn-danger-ghost" title="削除"
+                                        th:data-name="${task.taskName}"
+                                        onclick="openConfirmModal('タスクの削除', '習慣タスク「' + this.getAttribute('data-name') + '」を削除しますか？この操作は取り消せません。', '削除する', true, this.form)">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右：長期タスク（ボスクエスト） -->
+            <section class="panel-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrap">
+                        <span style="font-size:1.15rem;">👹</span>
+                        <h2 class="panel-title">長期タスク（ボス目標）</h2>
+                        <span class="count-pill" th:text="${#lists.size(longTasks)}">0</span>
+                    </div>
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" onclick="filterLongGroup('all', this)">期限順</button>
+                        <button type="button" class="filter-pill" onclick="filterLongGroup('urgent', this)">1週間以内</button>
+                    </div>
+                </div>
+
+                <div class="task-list" id="longTaskList">
+                    <div th:if="${#lists.isEmpty(longTasks)}" class="empty-state">
+                        <div class="empty-state-icon">🎯</div>
+                        <div style="font-weight:700; color:var(--text-secondary);">長期タスクはまだありません</div>
+                        <div style="font-size:0.82rem; margin-top:4px;">締め切りのある大きな目標や提出物を登録しましょう</div>
+                    </div>
+
+                    <div th:each="task : ${longTasks}" class="task-row" th:data-urgent="${task.urgent}">
+                        <form th:action="@{/tasks/{id}/complete(id=${task.id})}" method="post" style="margin:0;">
+                            <button type="button" class="task-check-btn" title="討伐（完了して削除）"
+                                    th:data-name="${task.taskName}"
+                                    th:data-xp="${task.bossRewardXp}"
+                                    onclick="openConfirmModal('⚔️ 長期ボス目標の討伐', '長期タスク「' + this.getAttribute('data-name') + '」を完了（討伐）して報酬 +' + this.getAttribute('data-xp') + ' XP を獲得しますか？', '討伐完了！', false, this.form)">
+                            </button>
+                        </form>
+
+                        <div class="task-body">
+                            <div class="task-name" th:text="${task.taskName}"></div>
+                            <div class="task-memo" th:if="${task.memo != null and !task.memo.isEmpty()}" th:text="${task.memo}"></div>
+                            <div class="task-meta">
+                                <span class="deadline-badge" th:classappend="' deadline-' + ${task.deadlineStatus}">
+                                    📅 期限：<span th:text="${task.deadline}"></span>
+                                    <span th:if="${task.daysRemaining < 0}">（期限切れ）</span>
+                                    <span th:if="${task.daysRemaining == 0}">（今日まで）</span>
+                                    <span th:if="${task.daysRemaining > 0}" th:text="'（あと' + ${task.daysRemaining} + '日）'"></span>
+                                </span>
+                                <span class="xp-tag" th:text="'危険度 ' + ${task.bossThreatStars}"></span>
+                                <span class="xp-tag" th:text="'報酬 +' + ${task.bossRewardXp} + ' XP'"></span>
+                            </div>
+                        </div>
+
+                        <div class="task-actions">
+                            <button type="button" class="btn btn-focus" title="25分集中タイマーを開始"
+                                    th:data-name="${task.taskName}"
+                                    onclick="startFocusSession(this.getAttribute('data-name'))">▶ 集中</button>
+                            <a th:href="@{/tasks/{id}/edit(id=${task.id})}" class="btn btn-ghost" title="編集">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </a>
+                            <form th:action="@{/tasks/{id}/delete(id=${task.id})}" method="post" style="margin:0;">
+                                <button type="button" class="btn btn-danger-ghost" title="削除"
+                                        th:data-name="${task.taskName}"
+                                        onclick="openConfirmModal('タスクの削除', '長期タスク「' + this.getAttribute('data-name') + '」を削除しますか？この操作は取り消せません。', '削除する', true, this.form)">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<!-- モバイル下部ナビ -->
+<nav class="mobile-nav">
+    <a th:href="@{/tasks}" class="active"><span>⚔️</span><span>クエスト</span></a>
+    <a th:href="@{/tasks/calendar}"><span>📅</span><span>カレンダー</span></a>
+    <a th:href="@{/tasks/new}"><span>➕</span><span>新規作成</span></a>
+</nav>
+
+<!-- 運命のルーレットモーダル -->
+<div id="rouletteModal" class="modal-backdrop" onclick="if(event.target === this) closeRouletteModal()">
+    <div class="modal-dialog" style="text-align:center;">
+        <h3 style="margin:0 0 6px; font-size:1.3rem; font-weight:800;">🎰 運命のクエスト・ルーレット</h3>
+        <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">どれから手をつけるか迷ったら運命に任せよう！</p>
+        <div id="rouletteSlot" class="roulette-slot">抽選中...</div>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="closeRouletteModal()">閉じる</button>
+            <button type="button" class="btn btn-roulette" onclick="openRouletteModal()">🔄 もう一度回す</button>
+            <button type="button" id="rouletteFocusBtn" class="btn btn-primary" style="display:none;" onclick="startRouletteFocus()">▶ このタスクで25分集中！</button>
+        </div>
+    </div>
+</div>
+
+<!-- 実績トロフィー図鑑モーダル -->
+<div id="trophyModal" class="modal-backdrop" onclick="if(event.target === this) closeTrophyModal()">
+    <div class="modal-dialog" style="max-width:560px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; font-size:1.25rem; font-weight:800;">🏆 冒険者の実績トロフィー図鑑</h3>
+            <button type="button" class="btn btn-ghost" onclick="closeTrophyModal()">✕</button>
+        </div>
+        <p style="margin:6px 0 0; font-size:0.84rem; color:var(--text-secondary);">条件を満たすとトロフィーが解放されます！</p>
+        <div class="trophy-grid">
+            <div class="trophy-item" th:classappend="${!#lists.isEmpty(habitTasks) or !#lists.isEmpty(longTasks)} ? ' unlocked' : ' locked'">
+                <div style="font-size:1.8rem;">🗡️</div>
+                <div>
+                    <div style="font-weight:800; font-size:0.88rem;">初陣の証</div>
+                    <div style="font-size:0.74rem; color:var(--text-secondary);">タスクを1件以上登録する</div>
+                </div>
+            </div>
+            <div class="trophy-item" th:classappend="${streakCount >= 1} ? ' unlocked' : ' locked'">
+                <div style="font-size:1.8rem;">🐣</div>
+                <div>
+                    <div style="font-weight:800; font-size:0.88rem;">タマゴの孵化</div>
+                    <div style="font-size:0.74rem; color:var(--text-secondary);">1日連続達成を記録する</div>
+                </div>
+            </div>
+            <div class="trophy-item" th:classappend="${streakCount >= 3} ? ' unlocked' : ' locked'">
+                <div style="font-size:1.8rem;">🦊</div>
+                <div>
+                    <div style="font-weight:800; font-size:0.88rem;">三日坊主打破</div>
+                    <div style="font-size:0.74rem; color:var(--text-secondary);">3日連続達成を記録する</div>
+                </div>
+            </div>
+            <div class="trophy-item" th:classappend="${streakCount >= 7} ? ' unlocked' : ' locked'">
+                <div style="font-size:1.8rem;">🐉</div>
+                <div>
+                    <div style="font-weight:800; font-size:0.88rem;">1週間の守護竜</div>
+                    <div style="font-size:0.74rem; color:var(--text-secondary);">7日連続達成を記録する</div>
+                </div>
+            </div>
+            <div class="trophy-item" th:classappend="${streakCount >= 14} ? ' unlocked' : ' locked'">
+                <div style="font-size:1.8rem;">🦄</div>
+                <div>
+                    <div style="font-weight:800; font-size:0.88rem;">習慣のマスター</div>
+                    <div style="font-size:0.74rem; color:var(--text-secondary);">14日連続達成を記録する</div>
+                </div>
+            </div>
+            <div class="trophy-item" th:classappend="${streakCount >= 30} ? ' unlocked' : ' locked'">
+                <div style="font-size:1.8rem;">👑</div>
+                <div>
+                    <div style="font-weight:800; font-size:0.88rem;">宇宙神フェニックス</div>
+                    <div style="font-size:0.74rem; color:var(--text-secondary);">30日連続達成を記録する</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- フローティング・ポモドーロ集中タイマー -->
+<div id="focusWidget" class="focus-widget">
+    <div>
+        <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted);">⏱️ FOCUS QUEST</div>
+        <div id="focusTaskTitle" style="font-size:0.86rem; font-weight:800; max-width:170px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">タスク名</div>
+    </div>
+    <div id="focusTimerDisplay" class="focus-timer-display">25:00</div>
+    <button type="button" id="focusToggleBtn" class="btn btn-primary btn-sm" onclick="toggleFocusTimer()">▶ 開始</button>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="closeFocusWidget()">✕</button>
+</div>
+
+<!-- コマンドパレット (Ctrl+K) -->
+<div id="cmdPalette" class="modal-backdrop" onclick="if(event.target === this) closeCommandPalette()">
+    <div class="cmd-box">
+        <input type="text" id="cmdInput" class="cmd-input" placeholder="コマンド検索（ルーレット、実績、新規作成、カレンダー、効果音）..." oninput="filterCommands(this.value)">
+        <div class="cmd-list">
+            <button type="button" class="cmd-item" onclick="closeCommandPalette(); openRouletteModal();"><span>🎰 運命のクエスト・ルーレットを回す</span><span style="font-size:0.75rem; color:var(--text-muted);">Gacha</span></button>
+            <button type="button" class="cmd-item" onclick="closeCommandPalette(); openTrophyModal();"><span>🏆 実績トロフィー図鑑を開く</span><span style="font-size:0.75rem; color:var(--text-muted);">Trophy</span></button>
+            <a th:href="@{/tasks/new}" class="cmd-item"><span>➕ 新規クエストを作成する</span><span style="font-size:0.75rem; color:var(--text-muted);">HM_0006</span></a>
+            <a th:href="@{/tasks/calendar}" class="cmd-item"><span>📅 冒険カレンダーを開く</span><span style="font-size:0.75rem; color:var(--text-muted);">HM_0003</span></a>
+            <button type="button" class="cmd-item" onclick="closeCommandPalette(); toggleSound();"><span>🔊 効果音 ON / OFF 切替</span><span style="font-size:0.75rem; color:var(--text-muted);">Audio</span></button>
+            <button type="button" class="cmd-item" onclick="closeCommandPalette(); toggleTheme();"><span>🌓 ダーク / ライトモード切替</span><span style="font-size:0.75rem; color:var(--text-muted);">Theme</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- カスタム確認モーダル -->
+<div id="confirmModal" class="modal-backdrop" onclick="if(event.target === this) closeConfirmModal()">
+    <div class="modal-dialog">
+        <h3 id="modalTitle" style="margin:0 0 10px; font-size:1.15rem; font-weight:800;">確認</h3>
+        <p id="modalMessage" style="margin:0 0 22px; font-size:0.9rem; color:var(--text-secondary); line-height:1.55;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="closeConfirmModal()">キャンセル</button>
+            <button type="button" id="modalConfirmBtn" class="btn btn-primary">確定する</button>
+        </div>
+    </div>
+</div>
+
+<!-- トースト通知 -->
+<div th:if="${toastMessage}" id="appToast" class="toast-container">
+    <span th:text="${toastMessage}"></span>
+</div>
+
+<script>
+function handleHabitComplete(btn) {
+    const remaining = parseInt(btn.getAttribute('data-remaining'), 10);
+    const name = btn.getAttribute('data-name');
+    if (remaining === 1) {
+        openConfirmModal(
+            '🎊 本日最後のデイリー習慣！',
+            '「' + name + '」を完了すると、本日の習慣タスクがすべて達成され連続達成日数が+1日加算（相棒が成長）します！完了しますか？',
+            '完全制覇する！',
+            false,
+            btn.form
+        );
+    } else {
+        btn.form.submit();
+    }
+}
+</script>
+</body>
+</html>

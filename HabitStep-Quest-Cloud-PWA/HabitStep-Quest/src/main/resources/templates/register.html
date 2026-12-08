@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HabitStep">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <title>新規登録 | HabitStep Quest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
+<body>
+<div class="auth-layout">
+    <div class="auth-showcase">
+        <div>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:44px;">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <span style="font-size:1.3rem; font-weight:800;">HabitStep</span>
+                <span class="brand-badge">QUEST RPG</span>
+            </div>
+            <h1 class="auth-hero-title">30秒で冒険者登録。<br>相棒のタマゴを孵化させよう！</h1>
+            <p class="auth-hero-desc">
+                すべてのパスワード・秘密の質問の回答はBCryptで安全に暗号化されます。最初の1日をクリアすると、眠れるタマゴから相棒が生まれます！
+            </p>
+        </div>
+        <div style="font-size:0.82rem; color:#94a3b8;">&copy; 2026 HabitStep Quest</div>
+    </div>
+
+    <div class="auth-form-pane">
+        <div class="auth-box">
+            <div class="segmented-tabs">
+                <a th:href="@{/login}" class="segmented-tab">ログイン</a>
+                <a th:href="@{/register}" class="segmented-tab active">新規登録</a>
+            </div>
+
+            <h2 style="margin:0 0 6px; font-size:1.45rem; font-weight:800;">新規アカウント登録</h2>
+            <p style="margin:0 0 20px; font-size:0.86rem; color:var(--text-secondary);">必要事項を入力してアカウントを作成します</p>
+
+            <div th:if="${errorMessage}" class="feedback-banner feedback-error" th:text="${errorMessage}"></div>
+
+            <form th:action="@{/register}" method="post">
+                <div class="form-field">
+                    <label class="form-label" for="userid">
+                        <span>ユーザーID（半角英数字・15文字以内）</span>
+                        <span class="required-tag">必須</span>
+                    </label>
+                    <input type="text" id="userid" name="userid" class="input-control" th:value="${userid}" maxlength="15" pattern="[a-zA-Z0-9]+" required placeholder="例: hero2026">
+                </div>
+
+                <div class="form-field">
+                    <label class="form-label" for="password">
+                        <span>パスワード（4文字以上）</span>
+                        <span class="required-tag">必須</span>
+                    </label>
+                    <div class="password-wrap">
+                        <input type="password" id="password" name="password" class="input-control" maxlength="20" minlength="4" required placeholder="4文字以上で設定">
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordField('password', this)">表示</button>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-label" for="questionId">
+                        <span>秘密の質問（パスワード再設定用）</span>
+                        <span class="required-tag">必須</span>
+                    </label>
+                    <select id="questionId" name="questionId" class="input-control" required>
+                        <option value="">-- 質問を選択してください --</option>
+                        <option th:each="q : ${questions}" th:value="${q.id}" th:text="${q.questionText}"
+                                th:selected="${questionId != null and questionId == q.id}"></option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-label" for="questionAnswer">
+                        <span>秘密の質問の回答</span>
+                        <span class="required-tag">必須</span>
+                    </label>
+                    <input type="text" id="questionAnswer" name="questionAnswer" class="input-control" maxlength="50" required placeholder="本人確認に使用します">
+                </div>
+
+                <div class="form-field" style="background:var(--bg-app); padding:10px 12px; border-radius:10px; border:1px solid var(--border-color);">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600; cursor:pointer; margin:0;">
+                        <input type="checkbox" name="seedSamples" value="true" checked>
+                        初期サンプルクエストを3件追加して始める
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:12px; font-size:0.95rem;">
+                    アカウントを作成する
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>
