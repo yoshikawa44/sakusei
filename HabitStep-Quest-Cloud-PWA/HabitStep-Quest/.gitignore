@@ -1,0 +1,24 @@
+# Maven
+/target/
+
+# Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+
+# 環境変数
+.env
+.env.*
+
+# データベース
+/data/
+*.mv.db
+*.trace.db
+
+# ログファイル
+*.log
+
+# OS関連
+.DS_Store
+Thumbs.db
