@@ -1,0 +1,21 @@
+name: HabitStep reminders
+on:
+  schedule:
+    - cron: '17 11 * * *' # 20:17 JST
+  workflow_dispatch:
+permissions: {}
+concurrency: habitstep-reminders
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Send daily reminders
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -eu
+          test -n "$CRON_SECRET"
+          curl --proto '=https' --fail-with-body --location --max-redirs 0 --max-time 150 --retry 1 \
+            -H "X-Reminder-Key: $CRON_SECRET" -X POST "${APP_URL%/}/internal/reminders"
