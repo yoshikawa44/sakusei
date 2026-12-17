@@ -12,7 +12,6 @@ public class HabitStepApplication {
         System.out.println("\n=========================================================");
         System.out.println("  ⚔️ HabitStep Quest v3.0 (Cloud & PWA対応) が起動しました！");
         System.out.println("  アクセスURL: http://localhost:8080");
-        System.out.println("  デモアカウント: ID = demo / PASS = demo1234");
         System.out.println("=========================================================\n");
     }
 }

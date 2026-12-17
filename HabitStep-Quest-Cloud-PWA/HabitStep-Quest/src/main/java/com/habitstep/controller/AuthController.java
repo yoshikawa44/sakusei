@@ -23,7 +23,8 @@ public class AuthController {
     }
 
     @GetMapping("/login")
-    public String showLogin() {
+    public String showLogin(Model model, @org.springframework.beans.factory.annotation.Value("${demo.enabled:true}") boolean demo) {
+        model.addAttribute("showDemo", demo);
         return "login";
     }
 

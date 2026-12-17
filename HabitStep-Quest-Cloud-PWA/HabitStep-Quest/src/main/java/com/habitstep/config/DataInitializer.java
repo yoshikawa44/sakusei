@@ -16,6 +16,8 @@ import java.util.List;
 @Component
 public class DataInitializer implements CommandLineRunner {
 
+    @org.springframework.beans.factory.annotation.Value("${demo.enabled:true}")
+    private boolean demoEnabled;
     private final QuestionRepository questionRepository;
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
@@ -44,7 +46,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // デモ用冒険者データ（Lv.14 目前！残り1件の習慣クリアで「蒼炎のドラゴン」から「天空のユニコーン」へ進化！）
-        if (!userRepository.existsByUserid("demo")) {
+        if (demoEnabled && !userRepository.existsByUserid("demo")) {
             Question firstQ = questionRepository.findAll().get(0);
             User demo = new User();
             demo.setUserid("demo");
